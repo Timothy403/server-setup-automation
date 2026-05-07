@@ -1,0 +1,11 @@
+# Ignore sensitive SSH keys
+*.key
+*.pem
+id_minecraft
+
+# Ignore Ansible retry files
+*.retry
+
+# Ignore OS-specific files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,66 @@
+---
+- name: Setup Minecraft Server Environment
+  hosts: all
+  become: yes
+  tasks:
+    - name: Update apt cache and upgrade packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+
+    - name: Install Java 21 and net-tools, and rsync
+      apt:
+        name:
+          - openjdk-21-jdk-headless
+          - net-tools
+          - rsync
+        state: present
+
+    - name: Allow Minecraft port in iptables
+      iptables:
+        chain: INPUT
+        protocol: tcp
+        destination_port: "25565"
+        jump: ACCEPT
+        comment: "Allow Minecraft"
+      notify: Save Iptables
+
+    - name: Deploy Systemd Service File
+      copy:
+        src: files/minecraft.service
+        dest: /etc/systemd/system/minecraft.service
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Deploy Managment Script to server
+      copy:
+          src: manage_mc.sh
+          dest: /home/ubuntu/manage_mc.sh
+          owner: ubuntu
+          group: ubuntu
+          mode: '0755'
+
+    - name: Ensure Minecraft service is enabled and started
+      systemd:
+        name: minecraft
+        enabled: yes
+        state: started
+    - name: Install build-essential for compiling tools
+      apt:
+        name: build-essential
+        state: present
+
+    - name: Download mcrcon source
+      get_url:
+        url: https://raw.githubusercontent.com/tiiffi/mcrcon/master/mcrcon.c
+        dest: /tmp/mcrcon.c
+
+    - name: Compile mcrcon
+      shell: gcc -std=gnu11 -pedantic -Wall -Wextra -O3 /tmp/mcrcon.c -o /usr/local/bin/mcrcon
+      args:
+        creates: /usr/local/bin/mcrcon
+
+  handlers:
+    - name: Save Iptables
+      shell: iptables-save > /etc/iptables/rules.v4

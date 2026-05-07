@@ -1,0 +1,18 @@
+[Unit]
+Description=FTB Oceanblock 2 Minecraft Server
+After=network.target
+
+[Service]
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/oceanblock
+# Ensure run.sh is executable (chmod +x run.sh)
+ExecStart=/bin/bash /home/ubuntu/oceanblock/run.sh
+Restart=always
+RestartSec=10
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
