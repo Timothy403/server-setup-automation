@@ -14,7 +14,8 @@ services:
       resources:
         limits:
           memory: 20G
-
+    volumes:
+      - /opt/oceanblock/data:/data
   # Scrapes data from the Minecraft server
   mc-exporter:
     image: itzg/mc-monitor:latest
