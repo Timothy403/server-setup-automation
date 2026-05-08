@@ -53,6 +53,7 @@
       template:
         src: ../docker-compose.yml
         dest: /opt/oceanblock/docker-compose.yml
+      tags: [docker, deploy]
 
     - name: Deploy Prometheus Config
       copy:
