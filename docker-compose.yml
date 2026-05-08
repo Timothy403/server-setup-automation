@@ -5,7 +5,7 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: "FTB"
-      FTB_SERVER_MOD: "94"
+      FTB_MODPACK_ID: "94"
       VERSION: "1.21.1"
       MEMORY: "18G"
       ENABLE_RCON: "true"
@@ -19,7 +19,7 @@ services:
   mc-exporter:
     image: itzg/mc-monitor:latest
     container_name: mc-exporter
-    command: ["export", "--host", "mc-server"]
+    command: export --host mc-server
     environment:
       # This points to mc-server service above
       RCON_HOST: "mc-server"
