@@ -7,6 +7,7 @@ services:
       EULA: "TRUE"
       TYPE: "FTB"
       FTB_MODPACK_ID: "94"
+      VERSION: "1.21.1"
       MEMORY: "18G"
       ENABLE_RCON: "true"
       RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
@@ -19,9 +20,10 @@ services:
   mc-exporter:
     image: itzg/mc-monitor:latest
     container_name: mc-exporter
+    command: export
     environment:
       # This points to mc-server service above
-      RCON_HOST: "mc-server:25575"
+      RCON_HOST: "mc-server"
       RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
     ports:
       - "9150:8080"
