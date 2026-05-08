@@ -63,7 +63,7 @@
       community.docker.docker_compose:
         project_src: /opt/oceanblock
         state: present
-        restarted: yes
+      tags: [docker, deploy, backend]
 
   handlers:
     - name: Save Iptables
