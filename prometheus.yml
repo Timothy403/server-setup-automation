@@ -4,4 +4,4 @@ global:
 scrape_configs:
   - job_name: 'minecraft'
     static_configs:
-      - targets: ['mc-exporter:9150']
+      - targets: ['mc-exporter:8080']

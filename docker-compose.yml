@@ -17,14 +17,14 @@ services:
 
   # Scrapes data from the Minecraft server
   mc-exporter:
-    image: itzg/minecraft-exporter:latest
+    image: itzg/mc-monitor:latest
     container_name: mc-exporter
     environment:
       # This points to mc-server service above
-      RCON_ADDRESS: "mc-server:25575"
+      RCON_HOST: "mc-server:25575"
       RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
     ports:
-      - "9150:9150"
+      - "9150:8080"
 
   # Stores the data over time
   prometheus:
