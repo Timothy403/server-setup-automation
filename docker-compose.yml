@@ -4,7 +4,7 @@ services:
     container_name: oceanblock-server
     environment:
       EULA: "TRUE"
-      TYPE: "FTB"
+      TYPE: "NEOFORGE"
       FTB_MODPACK_ID: "94"
       VERSION: "1.21.1"
       MEMORY: "18G"
