@@ -2,7 +2,6 @@ services:
   mc-server:
     image: itzg/minecraft-server:latest
     container_name: oceanblock-server
-    # ... keep existing ports and env vars ...
     environment:
       EULA: "TRUE"
       TYPE: "FTB"
@@ -20,7 +19,7 @@ services:
   mc-exporter:
     image: itzg/mc-monitor:latest
     container_name: mc-exporter
-    command: export
+    command: ["export"]
     environment:
       # This points to mc-server service above
       RCON_HOST: "mc-server"
