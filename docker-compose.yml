@@ -14,6 +14,7 @@ services:
       - /opt/oceanblock/data:/data
     ports:
       - "25565:25565"
+      - "19565:19565"
     deploy:
       resources:
         limits:
