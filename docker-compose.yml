@@ -1,0 +1,45 @@
+services:
+  mc-server:
+    image: itzg/minecraft-server:latest
+    container_name: oceanblock-server
+    # ... keep existing ports and env vars ...
+    environment:
+      EULA: "TRUE"
+      TYPE: "FTB"
+      FTB_MODPACK_ID: "94"
+      MEMORY: "18G"
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
+    deploy:
+      resources:
+        limits:
+          memory: 20G
+
+  # Scrapes data from the Minecraft server
+  mc-exporter:
+    image: itzg/minecraft-exporter:latest
+    container_name: mc-exporter
+    environment:
+      # This points to mc-server service above
+      RCON_ADDRESS: "mc-server:25575"
+      RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
+    ports:
+      - "9150:9150"
+
+  # Stores the data over time
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  # The visual dashboard
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD={{ vault_grafana_admin_password }}
