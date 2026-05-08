@@ -23,7 +23,7 @@ services:
   mc-exporter:
     image: itzg/mc-monitor:latest
     container_name: mc-exporter
-    command: export-for-prometheus --host mc-server
+    command: export-for-prometheus -servers mc-server:25565
     environment:
       # This points to mc-server service above
       RCON_HOST: "mc-server"
