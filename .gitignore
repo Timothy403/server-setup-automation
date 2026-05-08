@@ -9,3 +9,16 @@ id_minecraft
 # Ignore OS-specific files
 .DS_Store
 Thumbs.db
+
+#Secret files
+*.txt
+*.pwd
+.vault_pass
+
+# OS generated files
+.DS_Store
+*.log
+
+# Ansible/Docker temp files
+*.retry
+.env

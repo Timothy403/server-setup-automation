@@ -1,65 +1,70 @@
 ---
-- name: Setup Minecraft Server Environment
+- name: Setup Minecraft Cloud-Native Stack
   hosts: all
   become: yes
+
+  vars_files:
+    - vars/secrets.yml  # Loads Vaulted passwords
+
   tasks:
-    - name: Update apt cache and upgrade packages
+    - name: Update apt cache
       apt:
         update_cache: yes
-        upgrade: dist
+        cache_valid_time: 3600
 
-    - name: Install Java 21 and net-tools, and rsync
+    - name: Install Docker and Dependencies
       apt:
         name:
-          - openjdk-21-jdk-headless
-          - net-tools
-          - rsync
+          - docker.io
+          - docker-compose
+          - python3-pip
+          - python3-docker
         state: present
 
-    - name: Allow Minecraft port in iptables
+    - name: Allow Ports in iptables
       iptables:
         chain: INPUT
         protocol: tcp
-        destination_port: "25565"
+        destination_port: "{{ item }}"
         jump: ACCEPT
-        comment: "Allow Minecraft"
+      loop:
+        - "25565" # Minecraft
+        - "3000"  # Grafana
+        - "9090"  # Prometheus
+        - "9150"  # Exporter
       notify: Save Iptables
 
-    - name: Deploy Systemd Service File
-      copy:
-        src: files/minecraft.service
-        dest: /etc/systemd/system/minecraft.service
-        owner: root
-        group: root
-        mode: '0644'
-
-    - name: Deploy Managment Script to server
-      copy:
-          src: manage_mc.sh
-          dest: /home/ubuntu/manage_mc.sh
-          owner: ubuntu
-          group: ubuntu
-          mode: '0755'
-
-    - name: Ensure Minecraft service is enabled and started
+    - name: Stop old manual service
       systemd:
         name: minecraft
-        enabled: yes
-        state: started
-    - name: Install build-essential for compiling tools
-      apt:
-        name: build-essential
+        state: stopped
+        enabled: no
+      ignore_errors: yes
+
+    - name: Create project directory
+      file:
+        path: /opt/oceanblock
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0755'
+
+    - name: Template Docker Compose (Injects Secrets)
+      template:
+        src: ../docker-compose.yml
+        dest: /opt/oceanblock/docker-compose.yml
+      tags: [docker, deploy]
+
+    - name: Deploy Prometheus Config
+      copy:
+        src: ../prometheus.yml
+        dest: /opt/oceanblock/prometheus.yml
+
+    - name: Deploy Docker Stack
+      community.docker.docker_compose:
+        project_src: /opt/oceanblock
         state: present
-
-    - name: Download mcrcon source
-      get_url:
-        url: https://raw.githubusercontent.com/tiiffi/mcrcon/master/mcrcon.c
-        dest: /tmp/mcrcon.c
-
-    - name: Compile mcrcon
-      shell: gcc -std=gnu11 -pedantic -Wall -Wextra -O3 /tmp/mcrcon.c -o /usr/local/bin/mcrcon
-      args:
-        creates: /usr/local/bin/mcrcon
+      tags: [docker, deploy, backend]
 
   handlers:
     - name: Save Iptables
