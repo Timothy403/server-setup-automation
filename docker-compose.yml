@@ -1,20 +1,37 @@
 services:
   mc-server:
-    image: itzg/minecraft-server:latest
+    image: itzg/minecraft-server:java{{ modpacks[active_pack].java_version | default('21') }}
     container_name: oceanblock-server
     environment:
       EULA: "TRUE"
       TYPE: "{{ modpacks[active_pack].type }}"
       VERSION: "{{ modpacks[active_pack].version }}"
       MEMORY: "18G"
-      # These will stay empty if not needed, and the server will just ignore them
+
+      # --- 1. FTB Logic ---
       FTB_MODPACK_ID: "{{ modpacks[active_pack].id if modpacks[active_pack].type == 'FTBA' else '' }}"
-      CF_PAGE_URL: "{{ modpacks[active_pack].page_url | default('') }}"
+
+      # --- 2. CurseForge Logic (The Fix) ---
+      # itzg image needs CF_PAGE_URL or CF_SLUG to start 'AUTO_CURSEFORGE'
+      CF_PAGE_URL: "{{ modpacks[active_pack].page_url if modpacks[active_pack].page_url is defined else '' }}"
+      CF_SLUG: "{{ modpacks[active_pack].id if modpacks[active_pack].type == 'AUTO_CURSEFORGE' else '' }}"
       CF_API_KEY: "{{ (vault_cf_api_key | replace('$', '$$')) if modpacks[active_pack].type == 'AUTO_CURSEFORGE' else '' }}"
+      # Use the File ID for the missing mod (Caelum)
+      CF_FORCE_INCLUDE_MODS: "{{ modpacks[active_pack].extra_mods if modpacks[active_pack].extra_mods is defined else '' }}"
+
+      # --- 3. Generic/GitHub Logic ---
+      {% if modpacks[active_pack].type == 'GENERIC' %}
+      GENERIC_PACKS_PREFIX: "{{ modpacks[active_pack].generic_prefix }}"
+      GENERIC_PACKS: "{{ modpacks[active_pack].generic_file }}"
+      GENERIC_PACKS_SUFFIX: "{{ modpacks[active_pack].generic_suffix | default('.zip') }}"
+      SKIP_GENERIC_PACK_UPDATE_CHECK: "true"
+      {% endif %}
+
+      # --- Maintenance ---
       SKIP_MANIFEST_CHECK: "true"
-      MODS: "{{ modpacks[active_pack].extra_mods if modpacks[active_pack].extra_mods is defined else '' }}"
       CF_EXCLUDE_MODS: "wakes-reforged,particular-reforged"
       CF_FORCE_REINSTALL: "false"
+
     volumes:
       - /opt/minecraft-stack/active:/data
     ports:

@@ -56,6 +56,7 @@
         force: yes # Overwrites existing link if switching packs
         owner: ubuntu
         group: ubuntu
+      tags: [deploy, setup]
 
     - name: 5. Backups - Prune Library (Keep 3 days)
       find:
@@ -89,4 +90,5 @@
       community.docker.docker_compose_v2:
         project_src: "{{ project_root }}"
         state: present
+        pull: always
       tags: [docker, deploy, backend]
