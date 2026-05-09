@@ -1,71 +1,92 @@
 ---
-- name: Setup Minecraft Cloud-Native Stack
+- name: Setup Minecraft Cloud-Native Platform
   hosts: all
   become: yes
 
+  vars:
+    project_root: "/opt/minecraft-stack"
+    library_root: "/opt/minecraft-library"
+    # Default pack if none is specified via -e "active_pack=..."
+    active_pack: "oceanblock"
+
   vars_files:
-    - vars/secrets.yml  # Loads Vaulted passwords
+    - vars/secrets.yml
+    - vars/modpacks.yml
 
   tasks:
-    - name: Update apt cache
-      apt:
-        update_cache: yes
-        cache_valid_time: 3600
+    - name: 0. Orchestration - Stop current stack for maintenance
+      community.docker.docker_compose_v2:
+        project_src: "{{ project_root }}"
+        state: absent
+      ignore_errors: yes
 
-    - name: Install Docker and Dependencies
+    - name: 1. Core - Install Docker V2 and Dependencies
       apt:
         name:
           - docker.io
-          - docker-compose
-          - python3-pip
+          - docker-compose-plugin
           - python3-docker
         state: present
+        update_cache: yes
 
-    - name: Allow Ports in iptables
-      iptables:
-        chain: INPUT
-        protocol: tcp
-        destination_port: "{{ item }}"
-        jump: ACCEPT
-      loop:
-        - "25565" # Minecraft
-        - "3000"  # Grafana
-        - "9090"  # Prometheus
-        - "9150"  # Exporter
-      notify: Save Iptables
-
-    - name: Stop old manual service
-      systemd:
-        name: minecraft
-        state: stopped
-        enabled: no
-      ignore_errors: yes
-
-    - name: Create project directory
+    - name: 2. Filesystem - Ensure Global Directory Structure
       file:
-        path: /opt/oceanblock
+        path: "{{ item }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0755'
+      loop:
+        - "{{ project_root }}"
+        - "{{ library_root }}"
+
+    - name: 3. Filesystem - Prepare Modpack Library Folder
+      file:
+        path: "{{ library_root }}/{{ active_pack }}/data/backups"
         state: directory
         owner: ubuntu
         group: ubuntu
         mode: '0755'
 
-    - name: Template Docker Compose (Injects Secrets)
-      template:
-        src: ../docker-compose.yml
-        dest: /opt/oceanblock/docker-compose.yml
-      tags: [docker, deploy]
+    - name: 4. Filesystem - Symlink Library to Active Stack
+      file:
+        src: "{{ library_root }}/{{ active_pack }}/data"
+        dest: "{{ project_root }}/active"
+        state: link
+        force: yes # Overwrites existing link if switching packs
+        owner: ubuntu
+        group: ubuntu
 
-    - name: Deploy Prometheus Config
+    - name: 5. Backups - Prune Library (Keep 3 days)
+      find:
+        paths: "{{ library_root }}/{{ active_pack }}/data/backups"
+        age: 3d
+        patterns: "*.zip"
+      register: old_backups
+
+    - name: 6. Backups - Delete Old Files
+      file:
+        path: "{{ item.path }}"
+        state: absent
+      with_items: "{{ old_backups.files }}"
+
+    - name: 7. Deploy - Prometheus Config
       copy:
         src: ../prometheus.yml
-        dest: /opt/oceanblock/prometheus.yml
+        dest: "{{ project_root }}/prometheus.yml"
+        owner: ubuntu
+        group: ubuntu
 
-    - name: Deploy Docker Stack
-      community.docker.docker_compose:
-        project_src: /opt/oceanblock
+    - name: 8. Deploy - Template Docker Compose
+      template:
+        src: ../docker-compose.yml
+        dest: "{{ project_root }}/docker-compose.yml"
+        owner: ubuntu
+        group: ubuntu
+      tags: [docker, deploy]
+
+    - name: 9. Orchestration - Start Stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ project_root }}"
         state: present
       tags: [docker, deploy, backend]
-
-  handlers:
-    - name: Save Iptables
-      shell: iptables-save > /etc/iptables/rules.v4

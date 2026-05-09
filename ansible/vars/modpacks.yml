@@ -1,0 +1,24 @@
+modpacks:
+  oceanblock:
+    id: "128"
+    type: "FTBA"
+    version: "1.21.1"
+    page_url: "https://www.feed-the-beast.com/modpacks/128-ftb-oceanblock-2"
+  cabin:
+    id: "708573"
+    page_url: "https://www.curseforge.com/minecraft/modpacks/cabin"
+    type: "AUTO_CURSEFORGE"
+    version: "1.20.1"
+    extra_mods: "https://github.com/cpburnz/minecraft-prometheus-exporter/releases/download/1.20.1-forge-1.2.1/Prometheus-Exporter-1.20.1-forge-1.2.1.jar"
+  tfg-modern:
+    id: "829923"
+    page_url: "https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern"
+    type: "AUTO_CURSEFORGE"
+    version: "1.20.1"
+    extra_mods: "https://github.com/cpburnz/minecraft-prometheus-exporter/releases/download/1.20.1-forge-1.2.1/Prometheus-Exporter-1.20.1-forge-1.2.1.jar"
+  all-of-create-aeronautics:
+    id: "1518930"
+    page_url: "https://www.curseforge.com/minecraft/modpacks/all-of-create-aeronautics"
+    type: "AUTO_CURSEFORGE"
+    version: "1.21.1"
+    extra_mods: "https://www.curseforge.com/minecraft/mc-mods/immersivemc/download/7568336,https://www.curseforge.com/minecraft/mc-mods/vivecraft/download/7625938"

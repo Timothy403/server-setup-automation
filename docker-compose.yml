@@ -4,12 +4,16 @@ services:
     container_name: oceanblock-server
     environment:
       EULA: "TRUE"
-      TYPE: "NEOFORGE"
-      FTB_MODPACK_ID: "94"
-      VERSION: "1.21.1"
+      TYPE: "{{ modpacks[active_pack].type }}"
+      VERSION: "{{ modpacks[active_pack].version }}"
       MEMORY: "18G"
-      ENABLE_RCON: "true"
-      RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
+      # These will stay empty if not needed, and the server will just ignore them
+      FTB_MODPACK_ID: "{{ modpacks[active_pack].id if modpacks[active_pack].type == 'FTBA' else '' }}"
+      CF_PAGE_URL: "{{ modpacks[active_pack].page_url | default('') }}"
+      CF_API_KEY: "{{ (vault_cf_api_key | replace('$', '$$')) if modpacks[active_pack].type == 'AUTO_CURSEFORGE' else '' }}"
+      MODS: "{{ modpacks[active_pack].extra_mods if modpacks[active_pack].extra_mods is defined else '' }}"
+      CF_EXCLUDE_MODS: "wakes-reforged,particular-reforged"
+      CF_FORCE_REINSTALL: "false"
     volumes:
       - /opt/minecraft-stack/active:/data
     ports:
@@ -49,3 +53,8 @@ services:
       - "3000:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD={{ vault_grafana_admin_password }}
+    volumes:
+      - grafana-storage:/var/lib/grafana
+
+volumes:
+  grafana-storage:
