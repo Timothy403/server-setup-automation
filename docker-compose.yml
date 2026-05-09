@@ -11,7 +11,7 @@ services:
       ENABLE_RCON: "true"
       RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
     volumes:
-      - /opt/oceanblock/data:/data
+      - /opt/minecraft-stack/active:/data
     ports:
       - "25565:25565"
       - "19565:19565"
