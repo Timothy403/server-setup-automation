@@ -1,35 +1,52 @@
 services:
   mc-server:
     image: itzg/minecraft-server:java{{ modpacks[active_pack].java_version | default('21') }}
-    container_name: oceanblock-server
+    container_name: {{ active_pack }}-server
     environment:
       EULA: "TRUE"
       TYPE: "{{ modpacks[active_pack].type }}"
       VERSION: "{{ modpacks[active_pack].version }}"
       MEMORY: "18G"
 
-      # --- 1. FTB Logic ---
-      FTB_MODPACK_ID: "{{ modpacks[active_pack].id if modpacks[active_pack].type == 'FTBA' else '' }}"
+      {% if modpacks[active_pack].type == 'FTBA' %}
+      # --- FTB Logic ---
+      FTB_MODPACK_ID: "{{ modpacks[active_pack].id }}"
+      {% endif %}
 
-      # --- 2. CurseForge Logic (The Fix) ---
-      # itzg image needs CF_PAGE_URL or CF_SLUG to start 'AUTO_CURSEFORGE'
-      CF_PAGE_URL: "{{ modpacks[active_pack].page_url if modpacks[active_pack].page_url is defined else '' }}"
-      CF_SLUG: "{{ modpacks[active_pack].id if modpacks[active_pack].type == 'AUTO_CURSEFORGE' else '' }}"
-      CF_API_KEY: "{{ (vault_cf_api_key | replace('$', '$$')) if modpacks[active_pack].type == 'AUTO_CURSEFORGE' else '' }}"
-      # Use the File ID for the missing mod (Caelum)
-      CF_FORCE_INCLUDE_MODS: "{{ modpacks[active_pack].extra_mods if modpacks[active_pack].extra_mods is defined else '' }}"
+      {% if modpacks[active_pack].type == 'AUTO_CURSEFORGE' %}
+      # --- CurseForge Logic ---
+      CF_API_KEY: "{{ vault_cf_api_key | replace('$', '$$') }}"
+      {% if modpacks[active_pack].page_url is defined %}
+      CF_PAGE_URL: "{{ modpacks[active_pack].page_url }}"
+      {% else %}
+      CF_SLUG: "{{ modpacks[active_pack].id }}"
+      {% endif %}
+      # Injects missing CurseForge mods (like Caelum for Gravitas)
+      {% if modpacks[active_pack].cf_extra_mods is defined %}
+      CF_FORCE_INCLUDE_MODS: "{{ modpacks[active_pack].cf_extra_mods }}"
+      {% endif %}
+      {% endif %}
 
-      # --- 3. Generic/GitHub Logic ---
       {% if modpacks[active_pack].type == 'GENERIC' %}
+      # --- Generic/GitHub Logic ---
       GENERIC_PACKS_PREFIX: "{{ modpacks[active_pack].generic_prefix }}"
       GENERIC_PACKS: "{{ modpacks[active_pack].generic_file }}"
       GENERIC_PACKS_SUFFIX: "{{ modpacks[active_pack].generic_suffix | default('.zip') }}"
       SKIP_GENERIC_PACK_UPDATE_CHECK: "true"
       {% endif %}
 
-      # --- Maintenance ---
+      # --- Direct Mod Downloads (Any Pack Type) ---
+      {% if modpacks[active_pack].extra_mods_urls is defined %}
+      MODS: "{{ modpacks[active_pack].extra_mods_urls }}"
+      {% endif %}
+
+      # --- Maintenance & Cleanup ---
+      # Deletes specific jars from the mods folder before launch (Fixes TFG-Modern)
+      {% if modpacks[active_pack].remove_mods is defined %}
+      REMOVE_MODS: "{{ modpacks[active_pack].remove_mods }}"
+      {% endif %}
+
       SKIP_MANIFEST_CHECK: "true"
-      CF_EXCLUDE_MODS: "wakes-reforged,particular-reforged"
       CF_FORCE_REINSTALL: "false"
 
     volumes:
@@ -42,19 +59,16 @@ services:
         limits:
           memory: 20G
 
-  # Scrapes data from the Minecraft server
   mc-exporter:
     image: itzg/mc-monitor:latest
     container_name: mc-exporter
     command: export-for-prometheus -servers mc-server:25565
     environment:
-      # This points to mc-server service above
       RCON_HOST: "mc-server"
       RCON_PASSWORD: "{{ vault_mc_rcon_password }}"
     ports:
       - "9150:8080"
 
-  # Stores the data over time
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus
@@ -63,7 +77,6 @@ services:
     ports:
       - "9090:9090"
 
-  # The visual dashboard
   grafana:
     image: grafana/grafana-oss:latest
     container_name: grafana

@@ -6,7 +6,6 @@
   vars:
     project_root: "/opt/minecraft-stack"
     library_root: "/opt/minecraft-library"
-    # Default pack if none is specified via -e "active_pack=..."
     active_pack: "oceanblock"
 
   vars_files:
@@ -14,13 +13,7 @@
     - vars/modpacks.yml
 
   tasks:
-    - name: 0. Orchestration - Stop current stack for maintenance
-      community.docker.docker_compose_v2:
-        project_src: "{{ project_root }}"
-        state: absent
-      ignore_errors: yes
-
-    - name: 1. Core - Install Docker V2 and Dependencies
+    - name: 1. Core - Install Docker and Dependencies First
       apt:
         name:
           - docker.io
@@ -29,7 +22,13 @@
         state: present
         update_cache: yes
 
-    - name: 2. Filesystem - Ensure Global Directory Structure
+    - name: 2. Orchestration - Stop current stack for maintenance
+      community.docker.docker_compose_v2:
+        project_src: "{{ project_root }}"
+        state: absent
+      ignore_errors: yes
+
+    - name: 3. Filesystem - Ensure Global Directory Structure
       file:
         path: "{{ item }}"
         state: directory
@@ -40,7 +39,7 @@
         - "{{ project_root }}"
         - "{{ library_root }}"
 
-    - name: 3. Filesystem - Prepare Modpack Library Folder
+    - name: 4. Filesystem - Prepare Modpack Library Folder
       file:
         path: "{{ library_root }}/{{ active_pack }}/data/backups"
         state: directory
@@ -48,37 +47,37 @@
         group: ubuntu
         mode: '0755'
 
-    - name: 4. Filesystem - Symlink Library to Active Stack
+    - name: 5. Filesystem - Symlink Library to Active Stack
       file:
         src: "{{ library_root }}/{{ active_pack }}/data"
         dest: "{{ project_root }}/active"
         state: link
-        force: yes # Overwrites existing link if switching packs
+        force: yes
         owner: ubuntu
         group: ubuntu
       tags: [deploy, setup]
 
-    - name: 5. Backups - Prune Library (Keep 3 days)
+    - name: 6. Backups - Prune Library (Keep 3 days)
       find:
         paths: "{{ library_root }}/{{ active_pack }}/data/backups"
         age: 3d
         patterns: "*.zip"
       register: old_backups
 
-    - name: 6. Backups - Delete Old Files
+    - name: 7. Backups - Delete Old Files
       file:
         path: "{{ item.path }}"
         state: absent
       with_items: "{{ old_backups.files }}"
 
-    - name: 7. Deploy - Prometheus Config
+    - name: 8. Deploy - Prometheus Config
       copy:
         src: ../prometheus.yml
         dest: "{{ project_root }}/prometheus.yml"
         owner: ubuntu
         group: ubuntu
 
-    - name: 8. Deploy - Template Docker Compose
+    - name: 9. Deploy - Template Docker Compose
       template:
         src: ../docker-compose.yml
         dest: "{{ project_root }}/docker-compose.yml"
@@ -86,7 +85,7 @@
         group: ubuntu
       tags: [docker, deploy]
 
-    - name: 9. Orchestration - Start Stack
+    - name: 10. Orchestration - Start Stack
       community.docker.docker_compose_v2:
         project_src: "{{ project_root }}"
         state: present
