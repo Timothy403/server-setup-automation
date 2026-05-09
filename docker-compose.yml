@@ -11,6 +11,7 @@ services:
       FTB_MODPACK_ID: "{{ modpacks[active_pack].id if modpacks[active_pack].type == 'FTBA' else '' }}"
       CF_PAGE_URL: "{{ modpacks[active_pack].page_url | default('') }}"
       CF_API_KEY: "{{ (vault_cf_api_key | replace('$', '$$')) if modpacks[active_pack].type == 'AUTO_CURSEFORGE' else '' }}"
+      SKIP_MANIFEST_CHECK: "true"
       MODS: "{{ modpacks[active_pack].extra_mods if modpacks[active_pack].extra_mods is defined else '' }}"
       CF_EXCLUDE_MODS: "wakes-reforged,particular-reforged"
       CF_FORCE_REINSTALL: "false"
