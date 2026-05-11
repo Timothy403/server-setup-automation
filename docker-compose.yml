@@ -1,3 +1,4 @@
+# DEPRECATED BRANCH
 services:
   mc-server:
     image: itzg/minecraft-server:java{{ modpacks[active_pack].java_version | default('21') }}
