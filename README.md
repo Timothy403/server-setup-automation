@@ -1,36 +1,45 @@
-# Oceanblock OCI Automation
+# Minecraft Cloud-Native Orchestration & Automation
 
-This repo automates the deployment, management, and backup of a high-performance Oceanblock server on Oracle Cloud Infrastructure (OCI).
+This repository provides a production-grade automation framework for deploying and managing containerized Minecraft modpacks on **Oracle Cloud Infrastructure (OCI)**. It transitions away from manual server management into a fully automated **Infrastructure as Code (IaC)** workflow.
 
-	Key Features
-Infrastructure as Code (IaC): Complete server provisioning via Ansible. Java 21, firewall rules, and dependencies are handled automatically.
+##  Key Features
 
-Self-Healing: Managed by Systemd. If the server crashes or the VM reboots, the service automatically brings the world back online.
+- **Dynamic IaC Orchestration:** Uses **Ansible** to manage the full lifecycle of the stack. It doesn't just "install" things; it dynamically templates Docker Compose files using **Jinja2 logic** to tailor the environment based on the active modpack.
+    
+- **Containerized Environment:** Leverages Docker for process isolation and reproducibility, utilizing the industry-standard `itzg/minecraft-server` image for multi-loader support (Forge, NeoForge, FTB, Fabric).
+    
+- **Full-Stack Observability:** Integrated telemetry pipeline.
+    
+    - **Prometheus** scrapes real-time server metrics via `mc-monitor`.
+        
+    - **Grafana** provides a visual dashboard for JVM performance, player activity, and tick-rates.
+        
+- **Intelligent Hybrid-Cloud Backups:** A custom **rsync** pipeline designed for Linux-to-Windows synchronization. Features include:
+    
+    - **Automated Exclusions:** Intelligent filtering of ephemeral data (libraries, mods, logs) to minimize bandwidth and storage.
+        
+    - **NTFS Compatibility:** Specifically tuned to handle permission/ownership disparities between Linux and Windows (solving rsync Code 23).
+        
+- **Modular Modpack Library:** A centralized `modpacks.yml` configuration allows for seamless switching between packs with different Java versions and environment requirements.
+    
 
-Remote Control: Integrated mcrcon for non-interactive console access. No more messing with screen or tmux.
+##  Tech Stack
 
-Disaster Recovery: A hybrid-cloud backup pipeline using rsync and Cron that pulls world data to a local machine every night.
+|**Category**|**Technology**|
+|---|---|
+|**Cloud Provider**|Oracle Cloud Infrastructure (OCI E5.Flex)|
+|**Configuration Management**|Ansible|
+|**Containerization**|Docker & Docker Compose|
+|**Observability**|Prometheus, Grafana, mc-monitor|
+|**Scripting**|Bash (Automation) & Jinja2 (Templating)|
+|**Data Sync**|rsync over SSH|
 
-Operational Tooling: Custom Bash wrapper (manage_mc.sh) to simplify daily tasks like log tailing and graceful restarts.
+##  How it Works
 
-	Tech Stack
-Cloud: Oracle Cloud (OCI E5.Flex)
-
-Automation: Ansible
-
-Orchestration: Systemd
-
-Scripting: Bash
-
-Backups: rsync + OCI Gold Volume Policies
-
-Admin: RCON
-
-	How it Works
-Deploy: Run the Ansible playbook from your local machine.
-
-Play: The server starts automatically as a background daemon.
-
-Manage: Use ./manage_mc.sh logs to see what’s happening or mcrcon to send commands.
-
-Sleep: The Cron job on my local PC pulls a fresh backup every night at 3 AM.
+1. **Define:** Configure modpack metadata in `ansible/vars/modpacks.yml`.
+    
+2. **Provision:** Run the Ansible playbook. This creates the directory structure, handles firewall rules (`iptables`), templates the Docker Compose file, and orchestrates the container lifecycle.
+    
+3. **Observe:** Access Grafana on port `3000` to monitor server health and resource consumption.
+    
+4. **Sync:** Execute `scripts/local_sync.sh` to pull an optimized, world-only backup to local storage.
