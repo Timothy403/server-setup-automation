@@ -1,12 +1,21 @@
 #!/bin/bash
-# Local backup script to pull data from Oracle Cloud
 REMOTE_USER="ubuntu"
 REMOTE_IP="84.8.153.131"
-REMOTE_DIR="/opt/minecraft-library/"
-LOCAL_DIR="/mnt/c/Users/thirr/Backups/Minecraft/Library"
 KEY_PATH="~/.ssh/id_minecraft"
 
-# Use rsync to only download changes (saves bandwidth/time)
-rsync -avz -e "ssh -i $KEY_PATH" $REMOTE_USER@$REMOTE_IP:$REMOTE_DIR $LOCAL_DIR
+# Target the specific library root
+REMOTE_DIR="/opt/minecraft-library/"
+LOCAL_DIR="/mnt/c/Users/thirr/Backups/Minecraft/Library/"
+
+# Use --exclude to skip the heavy/unnecessary stuff
+# --no-perms/--no-owner fixes the "Code 23" error on Windows mounts
+rsync -rtzv --progress -e "ssh -i $KEY_PATH" \
+    --exclude='mods/' \
+    --exclude='libraries/' \
+    --exclude='.cache/' \
+    --exclude='backups/' \
+    --exclude='*.jar' \
+    --no-perms --no-owner --no-group \
+    "$REMOTE_USER@$REMOTE_IP:$REMOTE_DIR" "$LOCAL_DIR"
 
 echo "Backup completed at $(date)"

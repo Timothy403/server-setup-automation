@@ -1,53 +1,44 @@
 services:
   mc-server:
-    image: itzg/minecraft-server:java{{ modpacks[active_pack].java_version | default('21') }}
-    container_name: {{ active_pack }}-server
+    image: "itzg/minecraft-server:java{{ modpacks[active_pack].java_version | default('21') }}"
+    container_name: "{{ active_pack }}-server"
     environment:
       EULA: "TRUE"
-      TYPE: "{{ modpacks[active_pack].type }}"
+      TYPE: "{{ modpacks[active_pack].server_type | default(modpacks[active_pack].type) }}"
       VERSION: "{{ modpacks[active_pack].version }}"
       MEMORY: "18G"
-
-      {% if modpacks[active_pack].type == 'FTBA' %}
-      # --- FTB Logic ---
+      MAX_TICK_TIME: "-1"
+      SKIP_MANIFEST_CHECK: "true"
+      CF_FORCE_REINSTALL: "false"
+{% if modpacks[active_pack].type == 'FTBA' %}
       FTB_MODPACK_ID: "{{ modpacks[active_pack].id }}"
-      {% endif %}
-
-      {% if modpacks[active_pack].type == 'AUTO_CURSEFORGE' %}
-      # --- CurseForge Logic ---
+{% endif %}
+{% if modpacks[active_pack].type == 'AUTO_CURSEFORGE' %}
       CF_API_KEY: "{{ vault_cf_api_key | replace('$', '$$') }}"
-      {% if modpacks[active_pack].page_url is defined %}
+{% if modpacks[active_pack].page_url is defined %}
       CF_PAGE_URL: "{{ modpacks[active_pack].page_url }}"
-      {% else %}
+{% else %}
       CF_SLUG: "{{ modpacks[active_pack].id }}"
-      {% endif %}
-      # Injects missing CurseForge mods (like Caelum for Gravitas)
-      {% if modpacks[active_pack].cf_extra_mods is defined %}
+{% endif %}
+{% if modpacks[active_pack].cf_extra_mods is defined %}
       CF_FORCE_INCLUDE_MODS: "{{ modpacks[active_pack].cf_extra_mods }}"
-      {% endif %}
-      {% endif %}
-
-      {% if modpacks[active_pack].type == 'GENERIC' %}
-      # --- Generic/GitHub Logic ---
+{% endif %}
+{% endif %}
+{% if modpacks[active_pack].type == 'GENERIC' %}
       GENERIC_PACKS_PREFIX: "{{ modpacks[active_pack].generic_prefix }}"
       GENERIC_PACKS: "{{ modpacks[active_pack].generic_file }}"
       GENERIC_PACKS_SUFFIX: "{{ modpacks[active_pack].generic_suffix | default('.zip') }}"
       SKIP_GENERIC_PACK_UPDATE_CHECK: "true"
-      {% endif %}
-
-      # --- Direct Mod Downloads (Any Pack Type) ---
-      {% if modpacks[active_pack].extra_mods_urls is defined %}
+{% endif %}
+{% if modpacks[active_pack].extra_mods_urls is defined %}
       MODS: "{{ modpacks[active_pack].extra_mods_urls }}"
-      {% endif %}
-
-      # --- Maintenance & Cleanup ---
-      # Deletes specific jars from the mods folder before launch (Fixes TFG-Modern)
-      {% if modpacks[active_pack].remove_mods is defined %}
+{% endif %}
+{% if modpacks[active_pack].modrinth_mods is defined %}
+      MODRINTH_PROJECTS: "{{ modpacks[active_pack].modrinth_mods }}"
+{% endif %}
+{% if modpacks[active_pack].remove_mods is defined %}
       REMOVE_MODS: "{{ modpacks[active_pack].remove_mods }}"
-      {% endif %}
-
-      SKIP_MANIFEST_CHECK: "true"
-      CF_FORCE_REINSTALL: "false"
+{% endif %}
 
     volumes:
       - /opt/minecraft-stack/active:/data
@@ -83,7 +74,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD={{ vault_grafana_admin_password }}
+      GF_SECURITY_ADMIN_PASSWORD: "{{ vault_grafana_admin_password }}"
     volumes:
       - grafana-storage:/var/lib/grafana
 
