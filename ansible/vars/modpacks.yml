@@ -4,6 +4,7 @@ modpacks:
     type: "FTBA"
     version: "1.21.1"
     page_url: "https://www.feed-the-beast.com/modpacks/128-ftb-oceanblock-2"
+    extra_mods_urls: "https://github.com/cpburnz/minecraft-prometheus-exporter/releases/download/1.20.1-forge-1.2.1/Prometheus-Exporter-1.20.1-forge-1.2.1.jar"
 
   cabin:
     id: "708573"
@@ -14,6 +15,7 @@ modpacks:
 
   tfg-modern:
     type: "GENERIC"
+    server_type: "FORGE"
     version: "1.20.1"
     generic_prefix: "https://github.com/TerraFirmaGreg-Team/Modpack-Modern/releases/download/0.12.7/"
     generic_file: "TerraFirmaGreg-Modern-0.12.7-serverpack"
@@ -26,15 +28,16 @@ modpacks:
     type: "AUTO_CURSEFORGE"
     version: "1.21.1"
     page_url: "https://www.curseforge.com/minecraft/modpacks/all-of-create-aeronautics"
-    extra_mods_urls: "https://www.curseforge.com/minecraft/mc-mods/immersivemc/download/7568336,https://www.curseforge.com/minecraft/mc-mods/vivecraft/download/7625938"
+    modrinth_mods: "vivecraft,immersivemc"
 
   atm-gravitas:
     id: "all-the-mods-gravitas2"
     type: "AUTO_CURSEFORGE"
     version: "1.20.1"
     page_url: "https://www.curseforge.com/minecraft/modpacks/all-the-mods-gravitas2"
-    # FIX: Tells CurseForge downloader to fetch the missing Caelum mod (Project ID)
-    cf_extra_mods: "5048259"
+    # FIX: Uses the correct Modrinth variable now
+    modrinth_mods: "caelum"
+
   sevtechages:
     id: "268208"
     type: "AUTO_CURSEFORGE"
