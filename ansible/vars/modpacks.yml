@@ -37,6 +37,7 @@ modpacks:
     page_url: "https://www.curseforge.com/minecraft/modpacks/all-the-mods-gravitas2"
     # FIX: Uses the correct Modrinth variable now
     modrinth_mods: "caelum"
+    extra_mods_urls: "https://github.com/cpburnz/minecraft-prometheus-exporter/releases/download/1.20.1-forge-1.2.1/Prometheus-Exporter-1.20.1-forge-1.2.1.jar,https://edge.forgecdn.net/files/5335/133/DistantHorizons-2.1.0-a-1.20.1-forge.jar"
 
   sevtechages:
     id: "268208"

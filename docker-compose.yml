@@ -31,7 +31,7 @@ services:
       SKIP_GENERIC_PACK_UPDATE_CHECK: "true"
 {% endif %}
 {% if modpacks[active_pack].extra_mods_urls is defined %}
-      MODS: "{{ modpacks[active_pack].extra_mods_urls }}"
+      EXTRA_MODS_URLS: "{{ modpacks[active_pack].extra_mods_urls }}"
 {% endif %}
 {% if modpacks[active_pack].modrinth_mods is defined %}
       MODRINTH_PROJECTS: "{{ modpacks[active_pack].modrinth_mods }}"
